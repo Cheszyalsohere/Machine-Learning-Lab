@@ -1,0 +1,134 @@
+
+==============================================================
+  2. LOAD DATASET
+==============================================================
+Ukuran data : 12260 baris x 2 kolom
+                                                                  teks    label
+lokasi resto sangat strategis di depan fave hotel , menu suki lumayan  positive
+cocok buat yang mencari masakan khas sunda , sambal terasi dengan ayam positive
+kalau mau ke sana jangan pas malam sih , soal nya bakal menyesal tidak negative
+                                      ustad asal asal kebanyakan bacot negative
+saya dan keluarga sudah beberapa kali ke sana , biasa saya ke sana sor positive
+
+Distribusi label:
+   positive :  7151 (58.3%)
+   negative :  3830 (31.2%)
+   neutral  :  1279 (10.4%)
+
+==============================================================
+  3. PREPROCESSING TEKS
+==============================================================
+>> Missing value : 0 sel
+>> Duplikasi     : 81 baris dihapus, sisa 12179 baris
+>> Contoh pembersihan:
+   sebelum : asus terbaik !
+   sesudah : asus terbaik
+   10687 ulasan berubah setelah dibersihkan
+>> Panjang ulasan: rata-rata 29.4 kata, maksimum 96 kata
+   100.0% ulasan <= 80 kata -> panjang sequence = 80
+
+==============================================================
+  4. SPLIT DATA 70% TRAIN / 15% VALIDASI / 15% TEST
+==============================================================
+   Training : 8525 ulasan
+   Validasi : 1827 ulasan
+   Testing  : 1827 ulasan
+
+==============================================================
+  5. TOKENISASI DAN PADDING
+==============================================================
+   Ukuran kosakata : 10000 kata (0 = padding, 1 = kata tidak dikenal)
+   10 kata teratas : ['nya', 'yang', 'dan', 'di', 'tidak', 'saya', 'dengan', 'enak', 'makanan', 'tempat']
+   Contoh teks     : restoran di bandung yang menjual menu 80 babi suasana restor...
+   Hasil sequence  : [  33    5   22    3  725   23 1973  302   39   33  333  195] ... (panjang 80)
+   Bobot kelas     : negative 1.07, neutral 3.20, positive 0.57
+
+==============================================================
+  6. ARSITEKTUR LSTM
+==============================================================
+Model: "lstm_sentimen"
+┌─────────────────────────────────┬────────────────────────┬───────────────┐
+│ Layer (type)                    │ Output Shape           │       Param # │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ embedding (Embedding)           │ (None, 80, 128)        │     1,280,000 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ spatial_dropout1d               │ (None, 80, 128)        │             0 │
+│ (SpatialDropout1D)              │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ lstm (LSTM)                     │ (None, 80, 128)        │       131,584 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ global_max_pooling1d            │ (None, 128)            │             0 │
+│ (GlobalMaxPooling1D)            │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 64)             │         8,256 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout (Dropout)               │ (None, 64)             │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense_1 (Dense)                 │ (None, 3)              │           195 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 1,420,035 (5.42 MB)
+ Trainable params: 1,420,035 (5.42 MB)
+ Non-trainable params: 0 (0.00 B)
+
+==============================================================
+  7. COMPILE DAN TRAIN
+==============================================================
+Epoch 1/20
+134/134 - 15s - 109ms/step - accuracy: 0.7103 - loss: 0.7745 - val_accuracy: 0.8446 - val_loss: 0.4398
+Epoch 2/20
+134/134 - 11s - 81ms/step - accuracy: 0.8658 - loss: 0.3854 - val_accuracy: 0.8719 - val_loss: 0.3538
+Epoch 3/20
+134/134 - 11s - 81ms/step - accuracy: 0.9131 - loss: 0.2481 - val_accuracy: 0.8736 - val_loss: 0.3786
+Epoch 4/20
+134/134 - 11s - 81ms/step - accuracy: 0.9383 - loss: 0.1713 - val_accuracy: 0.8659 - val_loss: 0.3929
+Epoch 5/20
+134/134 - 11s - 81ms/step - accuracy: 0.9506 - loss: 0.1411 - val_accuracy: 0.8610 - val_loss: 0.4382
+
+Training selesai: 5 epoch, 58 detik
+Bobot terbaik dari epoch 2 dipakai (EarlyStopping)
+
+==============================================================
+  8. EVALUASI DATA TEST
+==============================================================
+Akurasi di data uji : 86.43%
+Loss di data uji    : 0.3631
+F1-score macro      : 0.8309
+
+==============================================================
+  9. CONFUSION MATRIX
+==============================================================
+          negative  neutral  positive
+negative       485       24        61
+neutral         32      147        11
+positive        97       23       947
+
+==============================================================
+  10. LAPORAN KLASIFIKASI
+==============================================================
+              precision    recall  f1-score   support
+
+    negative     0.7899    0.8509    0.8193       570
+     neutral     0.7577    0.7737    0.7656       190
+    positive     0.9293    0.8875    0.9080      1067
+
+    accuracy                         0.8643      1827
+   macro avg     0.8257    0.8374    0.8309      1827
+weighted avg     0.8680    0.8643    0.8655      1827
+
+Contoh ulasan yang salah ditebak (paling yakin):
+   [positive -> negative 100%] senyum saja tidak perlu banyak marah marah
+   [positive -> negative 100%] harus pimpinan fpi insya allah tidak punya pemikiran seperti itu sabotase j
+   [negative -> neutral 99%] biang kerusakan anggota dpr ri sebut cm penjahat lingkungan
+   [negative -> positive 99%] tempat makan yang menyajikan sop iga dan buntut spesial cabe rawit yang mem
+
+==============================================================
+  11. PREDIKSI ULASAN BARU
+==============================================================
+   positive ( 94.6%) | makanannya enak banget dan pelayanannya ramah, pasti balik lagi
+   negative ( 68.7%) | pesanan datang terlambat satu jam dan makanannya sudah dingin
+   negative ( 88.0%) | aplikasinya sering error dan customer service tidak membantu sama sekali
+   positive ( 52.4%) | hotel ini berada di dekat stasiun dan buka 24 jam
+   negative ( 90.2%) | harganya agak mahal tapi rasanya sepadan dengan kualitasnya
+
+Model disimpan -> output/model_lstm_sentimen.keras
+EXIT 0
