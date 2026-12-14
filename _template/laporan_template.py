@@ -52,10 +52,10 @@ def _build_pdf(path, title, subtitle, blocks, ident, footer_slug):
     from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
     from reportlab.lib.utils import ImageReader
     from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Image,
-                                     Table, TableStyle, PageBreak, HRFlowable)
+                                     Table, TableStyle, PageBreak, HRFlowable, KeepTogether)
     BLACK = colors.HexColor(INK)
-    H1 = ParagraphStyle("H1", fontName="Times-Bold", fontSize=SZ_H1, textColor=BLACK, spaceBefore=8, spaceAfter=6, leading=SZ_H1*1.2)
-    H2 = ParagraphStyle("H2", fontName="Times-Bold", fontSize=SZ_H2, textColor=BLACK, spaceBefore=6, spaceAfter=4, leading=SZ_H2*1.2)
+    H1 = ParagraphStyle("H1", fontName="Times-Bold", fontSize=SZ_H1, textColor=BLACK, spaceBefore=8, spaceAfter=6, leading=SZ_H1*1.2, keepWithNext=1)
+    H2 = ParagraphStyle("H2", fontName="Times-Bold", fontSize=SZ_H2, textColor=BLACK, spaceBefore=6, spaceAfter=4, leading=SZ_H2*1.2, keepWithNext=1)
     BODY = ParagraphStyle("BODY", fontName="Times-Roman", fontSize=SZ_BODY, leading=SZ_BODY*1.35, alignment=TA_JUSTIFY)
     CAP = ParagraphStyle("CAP", fontName="Times-Italic", fontSize=SZ_CAP, textColor=colors.grey, alignment=TA_CENTER, spaceBefore=2, spaceAfter=10)
     CELL = ParagraphStyle("CELL", fontName="Times-Roman", fontSize=8.2, leading=10)
@@ -102,7 +102,7 @@ def _build_pdf(path, title, subtitle, blocks, ident, footer_slug):
     C = lambda sz, b=False: ParagraphStyle("c", fontName="Times-Bold" if b else "Times-Roman",
                                            fontSize=sz, alignment=TA_CENTER, leading=sz*1.3)
     story += [Spacer(1, 3.0*cm),
-        Paragraph("LAPORAN TUGAS", C(SZ_PRE, True)),
+        Paragraph(ident.get("pre", "LAPORAN TUGAS"), C(SZ_PRE, True)),
         Paragraph(title, C(SZ_TITLE, True)),
         Spacer(1, 0.3*cm),
         Paragraph(subtitle, C(SZ_SUB))]
@@ -138,7 +138,9 @@ def _build_pdf(path, title, subtitle, blocks, ident, footer_slug):
             for baris in paragraf(val):
                 story += [Paragraph(md(baris), BODY), Spacer(1, 0.12*cm)]
         elif kind == "cap": story.append(Paragraph(md(val), CAP))
-        elif kind == "table": story += [table(*val), Spacer(1, 0.05*cm)]
+        elif kind == "table":    # tabel pendek tidak dipotong ke halaman berikutnya
+            t = table(*val)
+            story += [KeepTogether([t]) if len(val[1]) <= 15 else t, Spacer(1, 0.05*cm)]
         elif kind == "code": story += [boxpara(val, CODE, colors.HexColor("#f2f6ec"), colors.HexColor("#b8c9a8")), Spacer(1,0.15*cm)]
         elif kind == "term": story += [boxpara(val, TERM, colors.HexColor("#1e1e1e"), colors.HexColor("#444")), Spacer(1,0.1*cm)]
         elif kind == "img": story.append(image(val))
@@ -225,7 +227,7 @@ def _build_docx(path, title, subtitle, blocks, ident, footer_slug):
 
     # ---- COVER ----
     for _ in range(3): doc.add_paragraph()
-    center("LAPORAN TUGAS", SZ_PRE, True)
+    center(ident.get("pre", "LAPORAN TUGAS"), SZ_PRE, True)
     center(title, SZ_TITLE, True)
     center(subtitle, SZ_SUB)
     doc.add_paragraph()
