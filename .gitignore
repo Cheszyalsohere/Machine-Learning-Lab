@@ -14,3 +14,4 @@ _arsip/
 Pertemuan 12 - CNN/EuroSAT_RGB/
 Pertemuan 12 - CNN/output/model_cnn_eurosat.keras
 Pertemuan 13 - LSTM/output/model_lstm_sentimen.keras
+UAS - CNN EEG Epilepsi/data/epileptic_seizure_recognition.csv

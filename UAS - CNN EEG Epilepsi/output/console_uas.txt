@@ -1,0 +1,194 @@
+
+==================================================================
+  2. LOAD DATASET
+==================================================================
+Ukuran data : 11500 baris x 180 kolom
+Kolom       : Unnamed, X1 ... X178, y
+      Unnamed   X1   X2   X3  X178  y
+0  X21.V1.791  135  190  229   -51  4
+1  X15.V1.924  386  382  356   129  1
+2     X8.V1.1  -32  -39  -47   -36  5
+3   X16.V1.60 -105 -101  -96   -65  5
+4   X20.V1.54   -9  -65  -98   -73  5
+
+Kelas asli (y):
+y
+1    2300
+2    2300
+3    2300
+4    2300
+5    2300
+
+Target biner : 1 = Kejang, 0 = Non-kejang
+target
+Non-kejang (0)    9200
+Kejang (1)        2300
+Rasio kelas  : 20.0% kejang (data tidak seimbang)
+
+==================================================================
+  3. PRE-PROCESSING: CEK MISSING VALUE
+==================================================================
+Total missing value : 0
+Baris duplikat      : 0
+Tipe data fitur     : [dtype('int64')]
+Rentang amplitudo   : -1885 s/d 2047
+
+==================================================================
+  4. SPLIT DATA 80:20
+==================================================================
+Training : 9200 data (20.0% kejang)
+  - fit      : 8280 data
+  - validasi : 920 data
+Testing  : 2300 data (20.0% kejang)
+
+==================================================================
+  5. NORMALISASI MINMAXSCALER
+==================================================================
+Sebelum : min -1885, max 2047
+Sesudah : min 0.00, max 1.00
+Contoh 5 titik pertama (data fit ke-1):
+  asli   : [-24.  -9.   0.  13.  26.]
+  scaled : [0.4952 0.5056 0.5636 0.5753 0.5441]
+
+==================================================================
+  6. ARSITEKTUR 1D-CNN
+==================================================================
+Model: "CNN1D_EEG"
+┌─────────────────────────────────┬────────────────────────┬───────────────┐
+│ Layer (type)                    │ Output Shape           │       Param # │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ sinyal_eeg (InputLayer)         │ (None, 178, 1)         │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv1d (Conv1D)                 │ (None, 178, 32)        │           160 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ batch_normalization             │ (None, 178, 32)        │           128 │
+│ (BatchNormalization)            │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ activation (Activation)         │ (None, 178, 32)        │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling1d (MaxPooling1D)    │ (None, 89, 32)         │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv1d_1 (Conv1D)               │ (None, 89, 64)         │        10,240 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ batch_normalization_1           │ (None, 89, 64)         │           256 │
+│ (BatchNormalization)            │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ activation_1 (Activation)       │ (None, 89, 64)         │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling1d_1 (MaxPooling1D)  │ (None, 44, 64)         │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ conv1d_2 (Conv1D)               │ (None, 44, 128)        │        40,960 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ batch_normalization_2           │ (None, 44, 128)        │           512 │
+│ (BatchNormalization)            │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ activation_2 (Activation)       │ (None, 44, 128)        │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ max_pooling1d_2 (MaxPooling1D)  │ (None, 22, 128)        │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ global_average_pooling1d        │ (None, 128)            │             0 │
+│ (GlobalAveragePooling1D)        │                        │               │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dropout (Dropout)               │ (None, 128)            │             0 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ dense (Dense)                   │ (None, 64)             │         8,256 │
+├─────────────────────────────────┼────────────────────────┼───────────────┤
+│ prob_kejang (Dense)             │ (None, 1)              │            65 │
+└─────────────────────────────────┴────────────────────────┴───────────────┘
+ Total params: 60,577 (236.63 KB)
+ Trainable params: 60,129 (234.88 KB)
+ Non-trainable params: 448 (1.75 KB)
+
+==================================================================
+  7. HYPERPARAMETER TUNING
+==================================================================
+a) Ukuran kernel dan dropout (178 fitur, tanpa resampling)
+   kernel=3 dropout=0.3 -> val_akurasi 0.9630, val_AUC 0.9944, 19 epoch, 41.8 s
+   kernel=3 dropout=0.5 -> val_akurasi 0.9663, val_AUC 0.9935, 14 epoch, 32.1 s
+   kernel=5 dropout=0.3 -> val_akurasi 0.9793, val_AUC 0.9965, 23 epoch, 48.2 s
+   kernel=5 dropout=0.5 -> val_akurasi 0.9728, val_AUC 0.9957, 22 epoch, 56.3 s
+   kernel=7 dropout=0.3 -> val_akurasi 0.9685, val_AUC 0.9943, 16 epoch, 45.1 s
+   kernel=7 dropout=0.5 -> val_akurasi 0.9696, val_AUC 0.9930, 23 epoch, 73.3 s
+   => terbaik: kernel=5, dropout=0.3
+
+==================================================================
+  8. SELEKSI FITUR CHI-SQUARE
+==================================================================
+10 titik sinyal dengan skor chi-square tertinggi:
+     X11 : skor    0.23  (p-value 6.29e-01)
+     X12 : skor    0.21  (p-value 6.44e-01)
+    X159 : skor    0.17  (p-value 6.81e-01)
+    X158 : skor    0.16  (p-value 6.85e-01)
+      X7 : skor    0.15  (p-value 7.02e-01)
+     X10 : skor    0.14  (p-value 7.08e-01)
+    X160 : skor    0.13  (p-value 7.14e-01)
+      X8 : skor    0.12  (p-value 7.25e-01)
+      X9 : skor    0.12  (p-value 7.28e-01)
+    X157 : skor    0.12  (p-value 7.34e-01)
+Skor terendah : X119 = 0.00
+
+b) Tuning jumlah fitur k (kernel & dropout terbaik)
+   k= 45 fitur -> val_akurasi 0.9717, val_AUC 0.9944, 41.1 s
+   k= 89 fitur -> val_akurasi 0.9783, val_AUC 0.9959, 60.6 s
+   k=134 fitur -> val_akurasi 0.9761, val_AUC 0.9954, 44.6 s
+   => terbaik: k=89 fitur dari 178
+Fitur terpilih (89) : X1, X2, X5, X6, X7, X8, X9, X10, ...
+
+==================================================================
+  9. PENANGANAN IMBALANCED DATA
+==================================================================
+Tanpa resampling : Non-kejang  6624 | Kejang  1656 | total 8280
+SMOTE            : Non-kejang  6624 | Kejang  6624 | total 13248
+RUS              : Non-kejang  1656 | Kejang  1656 | total 3312
+
+==================================================================
+  10. TRAINING & TESTING 6 SKENARIO
+==================================================================
+Skenario 1 (Baseline)
+   fitur 178, data latih 8280, 23 epoch
+   akurasi 0.9804 | presisi 0.9501 | recall 0.9522 | AUC 0.9980
+   waktu training 69.72 s | waktu testing 0.770 s
+Skenario 2 (Chi-square)
+   fitur 89, data latih 8280, 29 epoch
+   akurasi 0.9722 | presisi 0.9249 | recall 0.9370 | AUC 0.9949
+   waktu training 70.63 s | waktu testing 0.652 s
+Skenario 3 (SMOTE)
+   fitur 178, data latih 13248, 24 epoch
+   akurasi 0.9791 | presisi 0.9440 | recall 0.9522 | AUC 0.9976
+   waktu training 84.41 s | waktu testing 0.626 s
+Skenario 4 (RUS)
+   fitur 178, data latih 3312, 34 epoch
+   akurasi 0.9739 | presisi 0.9255 | recall 0.9457 | AUC 0.9966
+   waktu training 38.22 s | waktu testing 0.501 s
+Skenario 5 (Chi-square + SMOTE)
+   fitur 89, data latih 13248, 22 epoch
+   akurasi 0.9700 | presisi 0.9151 | recall 0.9370 | AUC 0.9947
+   waktu training 58.03 s | waktu testing 0.467 s
+Skenario 6 (Chi-square + RUS)
+   fitur 89, data latih 3312, 23 epoch
+   akurasi 0.9674 | presisi 0.9385 | recall 0.8957 | AUC 0.9946
+   waktu training 21.22 s | waktu testing 0.442 s
+
+==================================================================
+  11. PERBANDINGAN SKENARIO 1-6
+==================================================================
+  Skenario             Metode  Akurasi  Presisi  Recall    AUC  Train(s)  Test(s)
+Skenario 1           Baseline   0.9804   0.9501  0.9522 0.9980   69.7242   0.7696
+Skenario 2         Chi-square   0.9722   0.9249  0.9370 0.9949   70.6306   0.6523
+Skenario 3              SMOTE   0.9791   0.9440  0.9522 0.9976   84.4108   0.6256
+Skenario 4                RUS   0.9739   0.9255  0.9457 0.9966   38.2239   0.5006
+Skenario 5 Chi-square + SMOTE   0.9700   0.9151  0.9370 0.9947   58.0250   0.4673
+Skenario 6   Chi-square + RUS   0.9674   0.9385  0.8957 0.9946   21.2155   0.4416
+
+Model terbaik (rata-rata akurasi, presisi, recall, AUC tertinggi):
+   Skenario 1 - Baseline (skor 0.9702)
+
+==================================================================
+  12. SIMPAN MODEL TERBAIK
+==================================================================
+   model/meta.json                   2.5 KB
+   model/model_cnn_eeg.keras       778.8 KB
+   model/scaler.pkl                  4.1 KB
+   model/selektor_chi2.pkl           0.0 KB
+   data/contoh_sinyal_uji.csv     20 sinyal contoh
+EXIT 0
