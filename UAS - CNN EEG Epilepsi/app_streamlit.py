@@ -24,7 +24,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_DIR = os.path.join(BASE_DIR, "model")
 FITUR = [f"X{i}" for i in range(1, 179)]
 
-st.set_page_config(page_title="Deteksi Kejang EEG", page_icon="🧠", layout="wide")
+st.set_page_config(page_title="Deteksi Kejang EEG", page_icon=":brain:", layout="wide")
 
 
 # 1. Muat model terbaik, scaler, selektor chi-square, dan metadata
@@ -82,14 +82,14 @@ with st.sidebar:
     st.subheader("Perbandingan 6 skenario")
     baris = ["| | Metode | Akurasi |", "|---|---|---|"]
     for r in meta["semua_skenario"]:
-        tanda = " ⭐" if r["Skenario"] == meta["skenario"] else ""
+        tanda = " :star:" if r["Skenario"] == meta["skenario"] else ""
         baris.append(f"| {r['Skenario'].replace('Skenario ', 'S')} | {r['Metode']}{tanda} | "
                      f"{r['Akurasi'] * 100:.2f}% |")
     st.markdown("\n".join(baris))
     st.caption("Kelompok 5 TI-C5 · UAS Praktikum Machine Learning")
 
 # 4. Halaman utama
-st.title("🧠 Deteksi Kejang Epilepsi dari Sinyal EEG")
+st.title(":brain: Deteksi Kejang Epilepsi dari Sinyal EEG")
 st.write("Masukkan satu potongan sinyal EEG (178 titik, sekitar 1 detik rekaman). Model 1D-CNN akan "
          "menentukan apakah potongan itu direkam **saat kejang** atau **tidak**.")
 
@@ -112,9 +112,9 @@ if mode == "Sinyal contoh dari data uji":
         st.pyplot(gambar_sinyal(sinyal, kejang))
     with kanan:
         if kejang:
-            st.error("### ⚠️ KEJANG terdeteksi")
+            st.error("### :warning: KEJANG terdeteksi")
         else:
-            st.success("### ✅ Tidak ada kejang")
+            st.success("### :white_check_mark: Tidak ada kejang")
         st.metric("Probabilitas kejang", f"{p * 100:.2f}%")
         st.progress(p)
         st.write(f"Label asli: **{contoh.loc[nomor, 'label_asli']}**")
@@ -141,7 +141,7 @@ else:
                                   "Probabilitas kejang (%)": np.round(prob * 100, 2)})
             if "label_asli" in data.columns:
                 hasil["Label asli"] = data["label_asli"].values
-                hasil["Benar?"] = np.where(hasil["Prediksi"] == hasil["Label asli"], "✅", "❌")
+                hasil["Benar?"] = np.where(hasil["Prediksi"] == hasil["Label asli"], "Ya", "Tidak")
             c1, c2, c3 = st.columns(3)
             c1.metric("Jumlah sinyal", len(hasil))
             c2.metric("Terdeteksi kejang", int((prob >= 0.5).sum()))
